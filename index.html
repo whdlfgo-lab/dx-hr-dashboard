@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DX인사총무팀 대시보드</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700&display=swap');
+
+:root {
+  --bg: #0c0e14;
+  --surface: #161923;
+  --surface-2: #1e2230;
+  --border: rgba(255,255,255,0.05);
+  --text: #e4e5ea;
+  --text-dim: #7c7f8e;
+  --blue: #5b9aff;
+  --green: #3dd9a0;
+  --amber: #f5a623;
+  --purple: #a98efa;
+  --red: #f06565;
+  --teal: #38d9c4;
+  --r: 14px;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  font-family: 'Noto Sans KR', -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  padding: 24px;
+  min-height: 100vh;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24px;
+}
+.header h1 { font-size: 22px; font-weight: 600; letter-spacing: -0.5px; }
+.header .tag {
+  font-size: 11px;
+  color: var(--text-dim);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 5px 12px;
+  border-radius: 16px;
+}
+
+/* KPI row */
+.kpi-row { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; margin-bottom: 20px; }
+.kpi {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 18px;
+  position: relative;
+  overflow: hidden;
+}
+.kpi .dot {
+  width: 8px; height: 8px; border-radius: 50%; margin-bottom: 10px;
+}
+.kpi .num { font-size: 36px; font-weight: 700; letter-spacing: -1.5px; line-height: 1; }
+.kpi .lbl { font-size: 11px; color: var(--text-dim); margin-top: 6px; }
+
+/* Member cards */
+.section-title {
+  font-size: 13px; font-weight: 500; color: var(--text-dim);
+  margin: 20px 0 12px; text-transform: uppercase; letter-spacing: 1px;
+}
+
+.members { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; margin-bottom: 20px; }
+.member {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  transition: background 0.15s;
+}
+.member:hover { background: var(--surface-2); }
+.member .avatar {
+  width: 36px; height: 36px; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 15px; font-weight: 600; flex-shrink: 0;
+  color: #fff;
+}
+.member .info .name { font-size: 14px; font-weight: 500; }
+.member .info .role { font-size: 11px; color: var(--text-dim); }
+.member .status-dot {
+  width: 7px; height: 7px; border-radius: 50%; margin-left: auto; flex-shrink: 0;
+}
+
+/* Charts */
+.charts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px; }
+.chart-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 18px;
+}
+.chart-box h3 { font-size: 12px; font-weight: 500; color: var(--text-dim); margin-bottom: 14px; }
+.chart-wrap { position: relative; height: 200px; }
+
+/* Alerts */
+.alerts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.alert-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 16px;
+}
+.alert-card h3 { font-size: 12px; font-weight: 500; color: var(--text-dim); margin-bottom: 12px; }
+.alert-item {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 8px 0; border-bottom: 1px solid var(--border);
+  font-size: 13px;
+}
+.alert-item:last-child { border: none; }
+.pill {
+  font-size: 10px; padding: 2px 8px; border-radius: 10px; font-weight: 500;
+}
+.pill-red { background: rgba(240,101,101,0.12); color: var(--red); }
+.pill-amber { background: rgba(245,166,35,0.12); color: var(--amber); }
+.pill-green { background: rgba(61,217,160,0.12); color: var(--green); }
+.pill-purple { background: rgba(169,142,250,0.12); color: var(--purple); }
+
+.footer { text-align: center; font-size: 10px; color: var(--text-dim); margin-top: 20px; opacity: 0.5; }
+
+@media (max-width: 640px) {
+  .kpi-row { grid-template-columns: repeat(2,1fr); }
+  .charts, .alerts { grid-template-columns: 1fr; }
+  .members { grid-template-columns: repeat(2, 1fr); }
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>DX인사총무팀</h1>
+  <span class="tag">2026.03.30 기준 · 노션 사원명부 DB</span>
+</div>
+
+<div class="kpi-row">
+  <div class="kpi">
+    <div class="dot" style="background:var(--green)"></div>
+    <div class="num" style="color:var(--green)">7</div>
+    <div class="lbl">근무 중</div>
+  </div>
+  <div class="kpi">
+    <div class="dot" style="background:var(--amber)"></div>
+    <div class="num" style="color:var(--amber)">2</div>
+    <div class="lbl">휴가</div>
+  </div>
+  <div class="kpi">
+    <div class="dot" style="background:var(--purple)"></div>
+    <div class="num" style="color:var(--purple)">4</div>
+    <div class="lbl">육아휴직</div>
+  </div>
+  <div class="kpi">
+    <div class="dot" style="background:var(--blue)"></div>
+    <div class="num" style="color:var(--blue)">13</div>
+    <div class="lbl">전체 팀원</div>
+  </div>
+</div>
+
+<div class="section-title">팀원 현황</div>
+<div class="members" id="memberGrid"></div>
+
+<div class="charts">
+  <div class="chart-box">
+    <h3>직위별 분포</h3>
+    <div class="chart-wrap"><canvas id="posChart"></canvas></div>
+  </div>
+  <div class="chart-box">
+    <h3>근무상태 비율</h3>
+    <div class="chart-wrap"><canvas id="statusChart"></canvas></div>
+  </div>
+</div>
+
+<div class="alerts">
+  <div class="alert-card">
+    <h3>⚠️ 주요 알림</h3>
+    <div class="alert-item"><span>박승희 대리</span><span class="pill pill-red">04.09 퇴사예정</span></div>
+    <div class="alert-item"><span>김광문 차장</span><span class="pill pill-red">05.05 퇴사예정</span></div>
+    <div class="alert-item"><span>윤혜수 사원</span><span class="pill pill-purple">09월 복직예정</span></div>
+  </div>
+  <div class="alert-card">
+    <h3>📋 팀 구성 요약</h3>
+    <div class="alert-item"><span>팀장</span><span class="pill pill-green">유영민 차장</span></div>
+    <div class="alert-item"><span>실근무 인원</span><span class="pill pill-green">7명 / 13명</span></div>
+    <div class="alert-item"><span>충원 필요</span><span class="pill pill-amber">퇴사예정 2명</span></div>
+  </div>
+</div>
+
+<div class="footer">노션 사원명부 DB 실시간 기준 · DX인사총무팀 전용</div>
+
+<script>
+const members = [
+  { name:'유영민', pos:'차장', role:'팀장', status:'근무', color:'#5b9aff' },
+  { name:'이동호', pos:'차장', role:'팀원', status:'근무', color:'#5b9aff' },
+  { name:'신동식', pos:'차장', role:'팀원', status:'근무', color:'#5b9aff' },
+  { name:'최소영', pos:'과장', role:'팀원', status:'휴가', color:'#3dd9a0' },
+  { name:'조일해', pos:'사원', role:'팀원', status:'근무', color:'#38d9c4' },
+  { name:'나강민', pos:'사원', role:'팀원', status:'근무', color:'#38d9c4' },
+  { name:'손은희', pos:'사원', role:'팀원', status:'근무', color:'#38d9c4' },
+  { name:'박승희', pos:'대리', role:'팀원', status:'휴가', color:'#f5a623', note:'04.09 퇴사' },
+  { name:'김광문', pos:'차장', role:'팀원', status:'육아휴직', color:'#a98efa', note:'05.05 퇴사' },
+  { name:'이혜지', pos:'대리', role:'팀원', status:'육아휴직', color:'#a98efa' },
+  { name:'임지영', pos:'과장', role:'팀원', status:'육아휴직', color:'#a98efa' },
+  { name:'윤혜수', pos:'사원', role:'팀원', status:'육아휴직', color:'#a98efa' },
+  { name:'이준오', pos:'대리', role:'팀원', status:'육아휴직', color:'#a98efa' },
+];
+
+const statusColors = { '근무':'#3dd9a0', '휴가':'#f5a623', '육아휴직':'#a98efa', '휴직':'#a98efa' };
+
+const grid = document.getElementById('memberGrid');
+members.forEach(m => {
+  const card = document.createElement('div');
+  card.className = 'member';
+  card.innerHTML = `
+    <div class="avatar" style="background:${m.color}22;color:${m.color}">${m.name[0]}</div>
+    <div class="info">
+      <div class="name">${m.name}</div>
+      <div class="role">${m.pos} · ${m.role === '팀장' ? '팀장' : m.status}</div>
+    </div>
+    <div class="status-dot" style="background:${statusColors[m.status]}" title="${m.status}"></div>
+  `;
+  grid.appendChild(card);
+});
+
+Chart.defaults.color = '#7c7f8e';
+Chart.defaults.borderColor = 'rgba(255,255,255,0.03)';
+Chart.defaults.font.family = "'Noto Sans KR', sans-serif";
+Chart.defaults.font.size = 11;
+
+new Chart(document.getElementById('posChart'), {
+  type: 'bar',
+  data: {
+    labels: ['사원','대리','과장','차장'],
+    datasets: [{
+      data: [4, 3, 2, 4],
+      backgroundColor: ['rgba(56,217,196,0.6)','rgba(91,154,255,0.6)','rgba(61,217,160,0.6)','rgba(245,166,35,0.6)'],
+      borderRadius: 6,
+      borderSkipped: false,
+      barPercentage: 0.55
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      y: { grid: { color:'rgba(255,255,255,0.03)' }, ticks: { stepSize: 1 } },
+      x: { grid: { display: false } }
+    }
+  }
+});
+
+new Chart(document.getElementById('statusChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['근무','휴가','육아휴직'],
+    datasets: [{
+      data: [7, 2, 4],
+      backgroundColor: ['rgba(61,217,160,0.75)','rgba(245,166,35,0.75)','rgba(169,142,250,0.75)'],
+      borderWidth: 0,
+      spacing: 3
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    cutout: '65%',
+    plugins: {
+      legend: {
+        position: 'right',
+        labels: { boxWidth: 10, boxHeight: 10, borderRadius: 3, useBorderRadius: true, padding: 12 }
+      }
+    }
+  }
+});
+</script>
+</body>
+</html>
